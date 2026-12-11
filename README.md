@@ -9,7 +9,7 @@ Tugas 1 & 2 Praktikum Pemrograman Web Service. Project ini melanjutkan project w
 | Nama | Afif Ridho Militan |
 | NIM | 24010110031 |
 | Kelas | A |
-| Repositori | pws-24010110031 |
+| Repositori | https://github.com/vanzzyy16/pws-24010110031 |
 | Database | `webservice-laravel` |
 | Base URL | `http://127.0.0.1:8000/api` |
 
@@ -27,17 +27,25 @@ Rumus dari bagian A soal: nomor provinsi = (dua digit terakhir NIM mod 38) + 1.
 ## Cara menjalankan
 
 ```bash
-git clone <url-repository-ini>
+git clone https://github.com/vanzzyy16/pws-24010110031
 cd pws-24010110031
 composer install
 cp .env.example .env
 php artisan key:generate
-# sesuaikan DB_DATABASE, DB_USERNAME, dan DB_PASSWORD di .env (MySQL XAMPP)
-php artisan migrate:fresh --seed
+php artisan migrate --seed
 php artisan serve
 ```
 
-`php artisan migrate:fresh --seed` membuat ulang seluruh tabel lalu mengisinya lewat `ProvinceSeeder`, `CitySeeder`, dan `DistrictSeeder` (urutan dari induk ke anak).
+`.env.example` memakai SQLite dan file `database/database.sqlite` sudah ada di repository, jadi project langsung jalan tanpa menyiapkan server database. `php artisan migrate --seed` membuat tabel lalu mengisinya lewat `ProvinceSeeder`, `CitySeeder`, dan `DistrictSeeder` (urutan dari induk ke anak).
+
+Kalau ingin memakai MySQL XAMPP seperti di praktikum, ubah bagian ini di `.env` lalu jalankan `php artisan migrate:fresh --seed`:
+
+```dotenv
+DB_CONNECTION=mariadb
+DB_DATABASE=webservice-laravel
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
 Semua request diuji dari Postman dengan header `Accept: application/json`.
 
