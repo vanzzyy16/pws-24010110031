@@ -14,8 +14,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // urut dari induk ke anak
         $this->call([
             ProvinceSeeder::class,
+            CitySeeder::class,
         ]);
     }
 }

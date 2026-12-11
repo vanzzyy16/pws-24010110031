@@ -10,4 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Province extends Model
 {
     use SoftDeletes;
+
+    // satu provinsi punya banyak kota/kabupaten
+    public function cities()
+    {
+        return $this->hasMany(City::class);
+    }
 }
