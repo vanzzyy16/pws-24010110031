@@ -19,7 +19,7 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// Wajib login: semua endpoint wilayah memakai token JWT
+// Province: wajib login
 Route::middleware('auth:api')->group(function () {
     // Semua user yang login boleh membaca
     Route::get('provinces/{province}/cities', [CityController::class, 'byProvince']);
@@ -33,6 +33,25 @@ Route::middleware('auth:api')->group(function () {
         ->except(['index', 'show'])
         ->middleware('can:manage-provinces');
 
-    Route::apiResource('cities', CityController::class);
-    Route::apiResource('districts', DistrictController::class);
+    // City dan District: baca untuk semua user yang login, tulis untuk admin dan operator
+    Route::apiResource('cities', CityController::class)
+        ->only(['index', 'show']);
+
+    Route::apiResource('cities', CityController::class)
+        ->except(['index', 'show'])
+        ->middleware('can:manage-regions');
+
+    Route::apiResource('districts', DistrictController::class)
+        ->only(['index', 'show']);
+
+    Route::apiResource('districts', DistrictController::class)
+        ->except(['index', 'show'])
+        ->middleware('can:manage-regions');
+
+    // Restore data yang sudah dihapus: hanya admin
+    Route::post('cities/{id}/restore', [CityController::class, 'restore'])
+        ->middleware('can:restore-regions');
+
+    Route::post('districts/{id}/restore', [DistrictController::class, 'restore'])
+        ->middleware('can:restore-regions');
 });

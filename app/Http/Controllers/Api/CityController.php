@@ -53,4 +53,21 @@ class CityController extends Controller
 
         return response()->noContent();
     }
+
+    // admin memulihkan kota yang sudah dihapus
+    public function restore(int $id)
+    {
+        $city = City::onlyTrashed()->findOrFail($id);
+
+        // kota tidak boleh aktif kalau provinsinya masih terhapus
+        abort_if(
+            Province::onlyTrashed()->whereKey($city->province_id)->exists(),
+            409,
+            'Province is deleted.'
+        );
+
+        $city->restore();
+
+        return new CityResource($city->load('province'));
+    }
 }
