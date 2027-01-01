@@ -4,10 +4,13 @@ namespace Database\Seeders;
 
 use App\Models\City;
 use App\Models\District;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DistrictSeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     public function run(): void
     {
         // kode kota => daftar kecamatan (kode Kemendagri)

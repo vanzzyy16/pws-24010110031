@@ -81,6 +81,14 @@ return [
             'formatter' => Monolog\Formatter\JsonFormatter::class,
         ],
 
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'max_files' => env('LOG_AUDIT_DAYS', 90),
+            'formatter' => Monolog\Formatter\JsonFormatter::class,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

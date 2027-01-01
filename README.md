@@ -218,3 +218,48 @@ Validasi District: `city_id` wajib integer dan harus ada di `cities` yang belum 
 | `CitySeeder` | 5 kota/kabupaten Maluku Utara: 82.01 Halmahera Barat, 82.02 Halmahera Tengah, 82.04 Halmahera Selatan, 82.71 Kota Ternate, 82.72 Kota Tidore Kepulauan |
 | `DistrictSeeder` | 15 kecamatan, 3 kecamatan untuk setiap kota di `CitySeeder` |
 | `UserSeeder` | 3 akun uji: admin@example.com (admin), operator@example.com (operator), user@example.com (user) |
+
+## Tugas 4: Audit Log, Dokumentasi, dan Pengujian Otomatis
+
+### Audit log perubahan data
+
+Channel `audit` di `config/logging.php` memakai driver `daily`, file `storage/logs/audit.log` (harian `audit-YYYY-MM-DD.log`, retensi 90 hari lewat `LOG_AUDIT_DAYS`), dan formatter JSON, mengikuti channel `api` dari Pertemuan 12. Isi barisnya perubahan data: satu baris untuk setiap `created`, `updated`, `deleted`, dan `restored` pada Province, City, dan District. Semuanya ditulis satu observer, `App\Observers\AuditObserver`, yang dipasang dengan atribut `#[ObservedBy(AuditObserver::class)]` di ketiga model.
+
+| Isi baris | Keterangan |
+| --- | --- |
+| `message` | `<entitas>.<aksi>`, contoh `city.updated` |
+| `context.user_id` | id user yang login di guard `api`, `null` kalau perubahan terjadi di luar request (misalnya `php artisan tinker`) |
+| `context.id` | id data yang berubah |
+| `context.changes` | `{ kolom: { old, new } }`; kolom `id`, `created_at`, `updated_at`, `deleted_at` tidak ikut |
+
+Aturan isi `changes`: `created` dan `restored` memuat semua kolom dengan `old` null, `updated` hanya kolom yang berubah, `deleted` memuat semua kolom dengan `new` null. Restore menulis tepat satu baris `restored` karena event `updated` yang ikut terpicu hanya membawa `deleted_at` dan kolom itu sudah dikecualikan. Seeder memakai trait `WithoutModelEvents`, jadi `php artisan migrate:fresh --seed` tidak menambah baris audit. Observer memakai `Context` dari Pertemuan 12, sehingga `extra.request_id` di baris audit sama dengan header `X-Request-Id` pada respons.
+
+Contoh baris audit `city.updated` dari komputer saya, satu baris asli dari `storage/logs/audit-2027-01-01.log` (dirapikan):
+
+```json
+{
+  "message": "city.updated",
+  "context": {
+    "user_id": 2,
+    "id": 6,
+    "changes": { "name": { "old": "Kota Audit", "new": "Kota Audit Baru" } }
+  },
+  "level": 200,
+  "level_name": "INFO",
+  "channel": "local",
+  "datetime": "2027-01-01T07:43:18.570843+00:00",
+  "extra": { "request_id": "5df9d697-e458-467e-9df1-d2259bb647ef" }
+}
+```
+
+Baris itu muncul setelah login `operator@example.com`, `POST /api/cities` dengan kode `99.01`, lalu `PATCH /api/cities/6` berisi `{"name": "Kota Audit Baru"}`. Request yang ditolak (403, 409, 422) tidak mengubah data sehingga tidak menulis audit log.
+
+### Dokumentasi OpenAPI
+
+`config/scramble.php` berisi deskripsi API wilayah, cara login, dan tabel hak akses, dengan `security_strategy` memakai `MiddlewareAuthSecurityStrategy` supaya endpoint ber-`auth:api` ditandai Bearer token sedangkan login dan refresh tetap publik. Setiap method di controller punya PHPDoc judul dan deskripsi, `store` City dan District membalas 201 secara eksplisit, keempat endpoint daftar punya `#[QueryParameter('page', ...)]`, dan respons yang tidak terbaca otomatis ditambahkan lewat `#[Response]` (409 di hapus city dan province, 404 serta 409 di kedua restore). `api.json` di root project adalah hasil `php artisan scramble:export` dari kode terbaru dan siap diimpor ke Postman.
+
+### Pengujian otomatis
+
+Ada 44 test hijau di `tests/Feature`: 11 test Modul 13 (AuthTest dan ProvinceApiTest) ditambah 33 test Tugas 4, yaitu CityApiTest (8), DistrictApiTest (6), RestoreTest (8), dan AuditLogTest (11). Semua memakai `RefreshDatabase` dan SQLite `:memory:` sehingga database MySQL tidak tersentuh. Helper `captureLog()` dan `logLines()` ada di `tests/TestCase.php`; selama test channel `audit` diarahkan ke driver `null` kecuali test yang memanggil `captureLog()`.
+
+![Output php artisan test hijau](docs/tugas-4-php-artisan-test.png)
